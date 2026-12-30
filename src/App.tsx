@@ -2,7 +2,9 @@ import { Suspense, lazy } from "react";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { AppProvider } from "./providers/AppProvider";
 import AppHeader from "./components/common/AppHeader/AppHeader";
+import ScrollToTop from "./components/common/ScrollToTop/ScrollToTop";
 import Home from "./pages/home/home";
+import NotFoundPage from "./pages/not-found/NotFoundPage";
 
 const FormatsPage = lazy(() => import("./pages/formats/FormatsPage"));
 const FormatDetailPage = lazy(() => import("./pages/formats/FormatDetailPage"));
@@ -14,9 +16,6 @@ function routerBasename() {
   return b.replace(/\/$/, "") || undefined;
 }
 
-/** Public Hub static mirror: org OldRepublicDevs + Space `site` → `oldrepublicdevs-site.static.hf.space`. */
-const HF_MIRROR = import.meta.env.VITE_HF_MIRROR_URL || "https://oldrepublicdevs-site.static.hf.space/";
-
 /**
  * OpenKotOR — React single‑page app
  *
@@ -25,6 +24,7 @@ const HF_MIRROR = import.meta.env.VITE_HF_MIRROR_URL || "https://oldrepublicdevs
 function OpenKOTORLanding() {
   return (
     <BrowserRouter basename={routerBasename()}>
+      <ScrollToTop />
       <AppHeader />
       <main>
         <Suspense fallback={<div className="container section muted">Loading…</div>}>
@@ -32,6 +32,7 @@ function OpenKOTORLanding() {
             <Route path="/" element={<Home />} />
             <Route path="/formats" element={<FormatsPage />} />
             <Route path="/formats/:formatId" element={<FormatDetailPage />} />
+            <Route path="*" element={<NotFoundPage />} />
           </Routes>
         </Suspense>
       </main>
@@ -57,9 +58,6 @@ function OpenKOTORLanding() {
               rel="noopener"
             >
               GitHub
-            </a>
-            <a className="ghost" href={HF_MIRROR} target="_blank" rel="noopener">
-              HF mirror
             </a>
           </div>
         </div>

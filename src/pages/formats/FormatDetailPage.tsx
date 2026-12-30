@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { loadFormat, getFormatMeta } from '../../data/formatRegistry';
 import { FormatDefinitionViewer } from '../../components/FormatDefinitionViewer';
+import NotFoundPage from '../not-found/NotFoundPage';
 
 export default function FormatDetailPage() {
   const { formatId } = useParams<{ formatId: string }>();
@@ -35,6 +36,8 @@ export default function FormatDetailPage() {
         setLoading(false);
       });
   }, [formatId]);
+
+  if (!meta) return <NotFoundPage />;
 
   return (
     <section className="section">

@@ -183,6 +183,15 @@
   margin-bottom: var(--format-doc-gap);
 }
 
+.format-doc__table-scroll {
+  overflow-x: auto;
+
+  &:focus-visible {
+    outline: 2px solid rgba(212, 175, 55, 0.6);
+    outline-offset: 2px;
+  }
+}
+
 .format-doc__table {
   width: 100%;
   border-collapse: collapse;
@@ -194,6 +203,11 @@
     padding: 8px 12px;
     border-bottom: 1px solid rgba(212, 175, 55, 0.15);
     vertical-align: top;
+  }
+
+  // Description column: keeps rows short when the table scrolls on small screens
+  td:nth-child(4) {
+    min-width: 240px;
   }
 
   th {
@@ -323,6 +337,8 @@
 }
 
 .format-doc__section-meta {
+  min-width: 0;
+  overflow-wrap: anywhere;
   font-size: 13px;
   color: var(--muted);
 

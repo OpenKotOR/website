@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import type {
   BinaryFormatDefinition,
   TypeDef,
@@ -188,22 +188,24 @@ export default function FormatDefinitionViewer({ format: raw, className = '' }: 
       {format.constants != null && Object.keys(format.constants).length > 0 && (
         <section className="format-doc__block card">
           <h2 className="format-doc__section-title">Constants</h2>
-          <table className="format-doc__table">
-            <thead>
-              <tr>
-                <th>Name</th>
-                <th>Value</th>
-              </tr>
-            </thead>
-            <tbody>
-              {Object.entries(format.constants).map(([name, value]) => (
-                <tr key={name}>
-                  <td><code>{name}</code></td>
-                  <td><code>{formatConstantValue(value)}</code></td>
+          <TableScroll label="Constants">
+            <table className="format-doc__table">
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Value</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {Object.entries(format.constants).map(([name, value]) => (
+                  <tr key={name}>
+                    <td><code>{name}</code></td>
+                    <td><code>{formatConstantValue(value)}</code></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </TableScroll>
         </section>
       )}
 
@@ -311,26 +313,28 @@ export default function FormatDefinitionViewer({ format: raw, className = '' }: 
         ) : (
           <section className="format-doc__block card">
             <h2 className="format-doc__section-title">Sections</h2>
-            <table className="format-doc__table">
-              <thead>
-                <tr>
-                  <th>Name</th>
-                  <th>Offset</th>
-                  <th>Size</th>
-                  <th>Description</th>
-                </tr>
-              </thead>
-              <tbody>
-                {format.sections.map((s: SectionDef) => (
-                  <tr key={s.name} id={`section-${s.name}`}>
-                    <td><code>{s.name}</code></td>
-                    <td><code>{formatExpr(s.offset)}</code></td>
-                    <td><code>{formatExpr(s.size)}</code></td>
-                    <td className="muted">{s.description ?? '—'}</td>
+            <TableScroll label="Sections">
+              <table className="format-doc__table">
+                <thead>
+                  <tr>
+                    <th>Name</th>
+                    <th>Offset</th>
+                    <th>Size</th>
+                    <th>Description</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {format.sections.map((s: SectionDef) => (
+                    <tr key={s.name} id={`section-${s.name}`}>
+                      <td><code>{s.name}</code></td>
+                      <td><code>{formatExpr(s.offset)}</code></td>
+                      <td><code>{formatExpr(s.size)}</code></td>
+                      <td className="muted">{s.description ?? '—'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </TableScroll>
           </section>
         )
       )}
@@ -389,6 +393,15 @@ function formatConstantValue(value: unknown): string {
   return String(value);
 }
 
+/** Scrolls wide tables inside their card. Focusable so keyboard users can scroll them. */
+function TableScroll({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="format-doc__table-scroll" role="region" aria-label={label} tabIndex={0}>
+      {children}
+    </div>
+  );
+}
+
 function TypeBlock({ name, def }: { name: string; def: TypeDef }) {
   const id = typeRefId(name);
   return (
@@ -400,9 +413,9 @@ function TypeBlock({ name, def }: { name: string; def: TypeDef }) {
       {'description' in def && def.description && (
         <p className="format-doc__type-desc muted">{def.description}</p>
       )}
-      {def.kind === 'struct' && (def as StructDef).fields.length > 0 && <StructTable def={def as StructDef} />}
-      {def.kind === 'enum' && Object.keys((def as EnumDef).values).length > 0 && <EnumList def={def as EnumDef} />}
-      {def.kind === 'bitflags' && Object.keys((def as BitflagsDef).bits).length > 0 && <BitflagsList def={def as BitflagsDef} />}
+      {def.kind === 'struct' && (def as StructDef).fields.length > 0 && <StructTable name={name} def={def as StructDef} />}
+      {def.kind === 'enum' && Object.keys((def as EnumDef).values).length > 0 && <EnumList name={name} def={def as EnumDef} />}
+      {def.kind === 'bitflags' && Object.keys((def as BitflagsDef).bits).length > 0 && <BitflagsList name={name} def={def as BitflagsDef} />}
       {def.kind === 'alias' && (
         <p className="format-doc__alias">
           Alias of <code>{(def as AliasDef).aliasOf}</code>
@@ -412,74 +425,80 @@ function TypeBlock({ name, def }: { name: string; def: TypeDef }) {
   );
 }
 
-function StructTable({ def }: { def: StructDef }) {
+function StructTable({ name, def }: { name: string; def: StructDef }) {
   return (
-    <table className="format-doc__table">
-      <thead>
-        <tr>
-          <th>Field</th>
-          <th>Type</th>
-          <th>Offset / Count / Length</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-        {def.fields.map((f: FieldDef) => (
-          <tr key={f.name}>
-            <td><code>{f.name}</code></td>
-            <td><code>{formatTypeLabel(f.type)}</code></td>
-            <td className="format-doc__meta-cell">
-              {f.offset != null && <span>offset {formatExpr(f.offset)}</span>}
-              {f.count != null && <span>count {formatExpr(f.count)}</span>}
-              {f.length != null && <span>length {formatExpr(f.length)}</span>}
-              {f.offset == null && f.count == null && f.length == null && '—'}
-            </td>
-            <td className="muted">{f.description ?? f.doc ?? '—'}</td>
+    <TableScroll label={`${name} fields`}>
+      <table className="format-doc__table">
+        <thead>
+          <tr>
+            <th>Field</th>
+            <th>Type</th>
+            <th>Offset / Count / Length</th>
+            <th>Description</th>
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {def.fields.map((f: FieldDef) => (
+            <tr key={f.name}>
+              <td><code>{f.name}</code></td>
+              <td><code>{formatTypeLabel(f.type)}</code></td>
+              <td className="format-doc__meta-cell">
+                {f.offset != null && <span>offset {formatExpr(f.offset)}</span>}
+                {f.count != null && <span>count {formatExpr(f.count)}</span>}
+                {f.length != null && <span>length {formatExpr(f.length)}</span>}
+                {f.offset == null && f.count == null && f.length == null && '—'}
+              </td>
+              <td className="muted">{f.description ?? f.doc ?? '—'}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </TableScroll>
   );
 }
 
-function EnumList({ def }: { def: EnumDef }) {
+function EnumList({ name, def }: { name: string; def: EnumDef }) {
   return (
-    <table className="format-doc__table">
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Value</th>
-        </tr>
-      </thead>
-      <tbody>
-        {Object.entries(def.values).map(([n, v]) => (
-          <tr key={n}>
-            <td><code>{n}</code></td>
-            <td><code>{v}</code></td>
+    <TableScroll label={`${name} values`}>
+      <table className="format-doc__table">
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Value</th>
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {Object.entries(def.values).map(([n, v]) => (
+            <tr key={n}>
+              <td><code>{n}</code></td>
+              <td><code>{v}</code></td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </TableScroll>
   );
 }
 
-function BitflagsList({ def }: { def: BitflagsDef }) {
+function BitflagsList({ name, def }: { name: string; def: BitflagsDef }) {
   return (
-    <table className="format-doc__table">
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Bit / Mask</th>
-        </tr>
-      </thead>
-      <tbody>
-        {Object.entries(def.bits).map(([n, v]) => (
-          <tr key={n}>
-            <td><code>{n}</code></td>
-            <td><code>{String(v)}</code></td>
+    <TableScroll label={`${name} bits`}>
+      <table className="format-doc__table">
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Bit / Mask</th>
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {Object.entries(def.bits).map(([n, v]) => (
+            <tr key={n}>
+              <td><code>{n}</code></td>
+              <td><code>{String(v)}</code></td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </TableScroll>
   );
 }
