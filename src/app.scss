@@ -28,16 +28,6 @@ $colors: (
   'error': #ff6b6b
 );
 
-// Light theme colors
-$colors-light: (
-  'bg': #faf7f1,
-  'bg-soft': #fffaf0,
-  'card': #fff5e1,
-  'text': #2b2113,
-  'muted': #6b5b3d,
-  'ring': rgba(182, 140, 43, 0.35)
-);
-
 // Layout
 $max-width: 1120px;
 $container-padding: 20px;
@@ -134,20 +124,11 @@ $breakpoint-md: 960px;
 // =============================================================================
 
 :root {
-  // Dark theme colors
+  color-scheme: dark;
   @each $key, $value in $colors {
     --#{$key}: #{$value};
   }
   --maxw: #{$max-width};
-}
-
-@media (prefers-color-scheme: light) {
-  :root {
-    // Light theme colors
-    @each $key, $value in $colors-light {
-      --#{$key}: #{$value};
-    }
-  }
 }
 
 * {
@@ -155,9 +136,18 @@ $breakpoint-md: 960px;
 }
 
 html,
-body,
-#root {
+body {
   height: 100%;
+}
+
+html {
+  // Keeps anchor targets clear of the sticky header
+  scroll-padding-top: 80px;
+}
+
+// Must grow with the page: the sticky header stops sticking where #root ends
+#root {
+  min-height: 100%;
 }
 
 body {

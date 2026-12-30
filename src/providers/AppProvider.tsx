@@ -6,14 +6,11 @@ const initialState: AppState = {
   config: {
     inviteUrl: "https://discord.gg/YC7wBqabxA",
     githubUrl: "https://github.com/OpenKotOR",
-    docsUrl: "https://docs.openkotor.com",
-    presetGuildId: "739590575359262792"
+    docsUrl: "https://docs.openkotor.com"
   },
   discord: {
     online: null,
-    presenceCount: null,
-    guildId: "739590575359262792",
-    widgetUrl: "https://discord.com/api/guilds/739590575359262792/widget.json",
+    memberCount: null,
     isLoading: false,
     error: null
   },
@@ -35,22 +32,6 @@ function appReducer(state: AppState, action: AppAction): AppState {
         discord: {
           ...state.discord,
           ...action.payload
-        }
-      };
-    
-    case 'SET_GUILD_ID':
-      const newGuildId = action.payload;
-      return {
-        ...state,
-        discord: {
-          ...state.discord,
-          guildId: newGuildId,
-          widgetUrl: newGuildId 
-            ? `https://discord.com/api/guilds/${newGuildId}/widget.json`
-            : "https://discord.com/api/guilds/—/widget.json",
-          online: null,
-          presenceCount: null,
-          error: null
         }
       };
     
@@ -81,7 +62,7 @@ function appReducer(state: AppState, action: AppAction): AppState {
         discord: {
           ...state.discord,
           online: null,
-          presenceCount: null,
+          memberCount: null,
           error: null,
           isLoading: false
         }
@@ -107,63 +88,46 @@ export function AppProvider({ children, config }: AppProviderProps) {
     config: { ...initialState.config, ...config }
   });
 
-  // Fetch Discord widget data
+  // The invite endpoint gives real totals. The server widget caps its member list at 100.
+  const { inviteUrl } = state.config;
   const fetchDiscordData = useCallback(async () => {
-    const { guildId } = state.discord;
-    
-    if (!guildId || typeof fetch === "undefined") {
-      dispatch({ type: 'RESET_DISCORD_DATA' });
-      return;
-    }
+    const inviteCode = inviteUrl.split('/').pop();
 
     dispatch({ type: 'SET_DISCORD_DATA', payload: { isLoading: true, error: null } });
 
     try {
       const response = await fetch(
-        `https://discord.com/api/guilds/${guildId}/widget.json`,
+        `https://discord.com/api/v10/invites/${inviteCode}?with_counts=true`,
         { cache: "no-store" }
       );
 
       if (!response.ok) {
-        throw new Error("Widget disabled or invalid Guild ID");
+        throw new Error("Discord server counts are unavailable");
       }
 
       const data = await response.json();
-      const onlineNow = Array.isArray(data.members) 
-        ? data.members.length 
-        : (data.presence_count || 0);
 
       dispatch({
         type: 'SET_DISCORD_DATA',
         payload: {
-          online: onlineNow,
-          presenceCount: typeof data.presence_count === "number" ? data.presence_count : null,
+          online: data.approximate_presence_count ?? null,
+          memberCount: data.approximate_member_count ?? null,
           isLoading: false,
           error: null
         }
       });
-
-      // Update document title if we have guild name
-      if (typeof document !== "undefined" && data.name) {
-        document.title = `${data.name} — OpenKotOR`;
-      }
     } catch (error) {
       dispatch({
         type: 'SET_DISCORD_DATA',
         payload: {
           online: null,
-          presenceCount: null,
+          memberCount: null,
           isLoading: false,
           error: error instanceof Error ? error.message : 'Failed to fetch Discord data'
         }
       });
     }
-  }, [state.discord.guildId]);
-
-  // Update guild ID
-  const updateGuildId = useCallback((guildId: string | null) => {
-    dispatch({ type: 'SET_GUILD_ID', payload: guildId });
-  }, []);
+  }, [inviteUrl]);
 
   // Update theme
   const updateTheme = useCallback((theme: Partial<Theme>) => {
@@ -217,7 +181,6 @@ export function AppProvider({ children, config }: AppProviderProps) {
   const contextValue: AppContextType = {
     state,
     dispatch,
-    updateGuildId,
     updateTheme,
     refreshDiscordData
   };

@@ -3,15 +3,12 @@ export interface AppConfig {
   inviteUrl: string;
   githubUrl: string;
   docsUrl: string;
-  presetGuildId: string | null;
 }
 
-// Discord widget data types
-export interface DiscordWidgetData {
+// Discord server counts
+export interface DiscordData {
   online: number | null;
-  presenceCount: number | null;
-  guildId: string | null;
-  widgetUrl: string;
+  memberCount: number | null;
   isLoading: boolean;
   error: string | null;
 }
@@ -26,7 +23,7 @@ export interface Theme {
 // Application state types
 export interface AppState {
   config: AppConfig;
-  discord: DiscordWidgetData;
+  discord: DiscordData;
   theme: Theme;
   isLoading: boolean;
   error: string | null;
@@ -34,8 +31,7 @@ export interface AppState {
 
 // Action types for reducer
 export type AppAction =
-  | { type: 'SET_DISCORD_DATA'; payload: Partial<DiscordWidgetData> }
-  | { type: 'SET_GUILD_ID'; payload: string | null }
+  | { type: 'SET_DISCORD_DATA'; payload: Partial<DiscordData> }
   | { type: 'SET_THEME'; payload: Partial<Theme> }
   | { type: 'SET_LOADING'; payload: boolean }
   | { type: 'SET_ERROR'; payload: string | null }
@@ -45,7 +41,6 @@ export type AppAction =
 export interface AppContextType {
   state: AppState;
   dispatch: React.Dispatch<AppAction>;
-  updateGuildId: (guildId: string | null) => void;
   updateTheme: (theme: Partial<Theme>) => void;
   refreshDiscordData: () => Promise<void>;
 }

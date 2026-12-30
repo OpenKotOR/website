@@ -6,7 +6,7 @@ import heroBanner from '../../assets/images/openkotor_hero_banner.jpg';
 export default function Home() {
   const { state } = useAppContext();
   const { inviteUrl } = state.config;
-  const { online, presenceCount, isLoading, error } = state.discord;
+  const { online, memberCount, isLoading, error } = state.discord;
   const { hash } = useLocation();
 
   // Scroll to section when navigating from another page with hash (e.g. /#projects, /#faq)
@@ -58,7 +58,7 @@ export default function Home() {
               <small>(Instant invite)</small>
             </a>
             <a className="ghost" href="#projects">See community projects</a>
-            <span className="discord-pill" title="Live server stats (requires widget enabled)">
+            <span className="discord-pill" title="Approximate number of members online now">
               <CircleInfo />
               <span><strong>{isLoading ? "..." : online == null ? "—" : online.toLocaleString()}</strong> online</span>
             </span>
@@ -117,7 +117,7 @@ export default function Home() {
       <div className="container">
         <div className="cards-12-4">
           <div className="stat"><span className="muted">Online now</span><strong>{isLoading ? "..." : online == null ? "—" : online.toLocaleString()}</strong></div>
-          <div className="stat"><span className="muted">Members</span><strong>{presenceCount == null ? "—" : presenceCount.toLocaleString()}</strong></div>
+          <div className="stat"><span className="muted">Members</span><strong>{isLoading ? "..." : memberCount == null ? "—" : memberCount.toLocaleString()}</strong></div>
           <div className="stat"><span className="muted">Text & voice channels</span><strong>#kotor, #modding, #engine‑dev…</strong></div>
           <div className="stat"><span className="muted">Founded</span><strong>Community‑run</strong></div>
         </div>
